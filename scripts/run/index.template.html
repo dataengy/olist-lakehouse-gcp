@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Olist Lakehouse: GCP</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+    code { background: #eee; padding: .1em .3em; }
+  </style>
+</head>
+<body>
+  <h1>Olist Lakehouse: GCP</h1>
+
+  <h2>Сервисы</h2>
+  <ul>
+    <li><a href="https://console.cloud.google.com/bigquery?project=${BIGQUERY_PROJECT}">BigQuery</a> — проект <code>${BIGQUERY_PROJECT}</code>, расположение <code>${BIGQUERY_LOCATION}</code>.</li>
+    <li><a href="https://console.cloud.google.com/composer/environments?project=${BIGQUERY_PROJECT}">Composer</a> — только после <code>make deploy</code>; DAG <code>olist_lakehouse</code> запускается вручную.</li>
+  </ul>
+
+  <h2>Что делать</h2>
+  <ol>
+    <li><code>make run</code> загрузил сырые таблицы в датасет <code>${OLIST_RAW_SCHEMA}</code> и собрал модели dbt из ядра в датасете <code>${BIGQUERY_DATASET}</code>.</li>
+    <li>В BigQuery: <code>select order_status, count(*) from ${BIGQUERY_DATASET}.fct_orders group by order_status</code>.</li>
+    <li>Удалить оба датасета: <code>make teardown</code>. Окружение Composer этот репозиторий не создаёт и не удаляет.</li>
+  </ol>
+</body>
+</html>
