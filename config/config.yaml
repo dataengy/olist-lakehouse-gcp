@@ -1,0 +1,15 @@
+# Адаптация ядра к BigQuery: логический тип контракта (ODCS) → тип колонки сырой таблицы.
+# timestamp → DATETIME: время в файлах Olist без часового пояса, а TIMESTAMP в BigQuery — момент в UTC.
+raw_types:
+  string: STRING
+  integer: INT64
+  number: NUMERIC
+  f64: FLOAT64
+  timestamp: DATETIME
+
+# Composer: dbt в образ не входит, Cosmos ставит его в отдельное окружение на воркере.
+composer:
+  dbt_requirements: ["dbt-bigquery", "dbt-core<2"]
+  dbt_virtualenv_dir: /tmp/olist-dbt-venv
+  # Куда Composer монтирует папку data/ своего бакета.
+  data_mount: /home/airflow/gcs/data
