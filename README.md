@@ -9,7 +9,8 @@ entry point and a generated `scripts/run/index.html`. It is also attached to the
 [olist-lakehouse](https://github.com/dataengy/olist-lakehouse) as the git submodule `setups/gcp`.
 
 **Status:** foundation. The repository holds a draft specification, an architecture page and a
-deployment runbook stub; nothing is deployable yet. Everything marked *planned* describes the target.
+deployment runbook stub; nothing is deployable yet. The first code, a BigQuery loader and a Composer DAG,
+is not on `main` and was never run on GCP. Everything marked *planned* describes the target.
 
 ## Stack
 
@@ -22,7 +23,7 @@ From the first paragraph above; "open" where it is silent and a specification ha
 | Warehouse | BigQuery |
 | Serving | ClickHouse Cloud |
 | Semantic modelling and BI | Looker / LookML |
-| Transformation | open: the README is silent |
+| Transformation | dbt package of the shared core (ADR-0009 in the parent) |
 
 ## Documents
 
@@ -45,7 +46,7 @@ with a Russian twin `<name>.ru.md`.
 |---|---|---|---|---|
 | [olist-lakehouse](https://github.com/dataengy/olist-lakehouse) | dataengy | parent of this submodule | `setups/gcp` in the parent | `../olist-lakehouse` |
 
-How this setup receives the stack-independent core of the project is open: question 1 in the
-parent's `docs/OPEN-QUESTIONS.md`.
+When this setup gets code, it attaches the shared core [olist-lakehouse-core](https://github.com/dataengy/olist-lakehouse-core)
+as its own submodule `core/`, so it never needs the parent. Why: ADR-0009 in the parent's `docs/adr/`.
 
 **EN** | [RU](README.ru.md)

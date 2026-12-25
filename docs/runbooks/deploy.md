@@ -37,7 +37,8 @@ Every URL on the run page answers; the served datasets pass the shared data cont
 
 ## Tear down (planned)
 
-One command removes everything the deployment created. After it, none of the cost drivers below may show a running resource.
+One command removes everything the deployment created: the BigQuery datasets, the DAG, the files and the
+variables this setup puts into a Composer environment, and the environment itself if the setup created it. After it, none of the cost drivers below may show a running resource.
 
 ## Cost drivers
 

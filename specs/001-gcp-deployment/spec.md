@@ -32,7 +32,8 @@ setups can be compared.
 Acceptance:
 - Given the same source data, when the pipeline has run, then the served datasets pass the
   same data contracts as in the local core.
-- [NEEDS CLARIFICATION: how this setup receives the shared core; parent question 1]
+- The raw tables follow the contract of the shared core, and the models come from its dbt package
+  (submodule `core/`, parent ADR-0009).
 
 ### S3 — Tear down and know the cost (P1)
 
@@ -51,14 +52,13 @@ As the owner, I want one command that removes the deployment, and the cost drive
 
 ## Out of scope
 
-- The stack-independent core itself (data model, contracts, metric definitions): the parent project.
+- The shared core itself (data model, contracts, metric definitions): the repository [olist-lakehouse-core](https://github.com/dataengy/olist-lakehouse-core).
 - Production concerns: high availability, backups, fine-grained access control.
 
 ## Open questions
 
-- [NEEDS CLARIFICATION: How this setup receives the stack-independent core when cloned alone (parent question 1).]
 - [NEEDS CLARIFICATION: The roles of BigQuery and ClickHouse Cloud next to each other, and access to a Looker instance (parent question 12).]
-- [NEEDS CLARIFICATION: Transformations: the README names no tool; dbt is expected to come with the shared core.]
+- [NEEDS CLARIFICATION: Whether the SQL of the shared core runs on BigQuery: it was checked on DuckDB and ClickHouse only.]
 - [NEEDS CLARIFICATION: How events get from Pub/Sub into BigQuery.]
 - [NEEDS CLARIFICATION: The region.]
 
