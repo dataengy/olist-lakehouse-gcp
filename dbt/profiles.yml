@@ -1,0 +1,12 @@
+# Connection comes from .env only; a missing variable fails the run.
+# Credentials are Application Default Credentials: your own login locally, the service account on Composer.
+olist:
+  target: bigquery
+  outputs:
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('BIGQUERY_PROJECT') }}"
+      dataset: "{{ env_var('BIGQUERY_DATASET') }}"
+      location: "{{ env_var('BIGQUERY_LOCATION') }}"
+      threads: 4

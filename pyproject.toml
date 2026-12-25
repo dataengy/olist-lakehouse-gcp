@@ -1,0 +1,25 @@
+[project]
+name = "olist-lakehouse-gcp"
+version = "0.1.0"
+description = "Olist lakehouse on GCP (BigQuery, Composer): stack adaptation of olist-lakehouse-core"
+requires-python = ">=3.11"
+dependencies = [
+    "olist-core",
+    "google-cloud-bigquery",
+    "dbt-bigquery",
+    "dbt-core<2",  # 2.0 is still a release candidate and the resolver picks it when unconstrained
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+olist-core = { path = "core", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
