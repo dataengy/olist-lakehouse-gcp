@@ -88,9 +88,8 @@ C4Deployment
 
 ## Open points
 
-- How this setup receives the stack-independent core when cloned alone (parent question 1).
 - The roles of BigQuery and ClickHouse Cloud next to each other, and access to a Looker instance (parent question 12).
-- Transformations: the README names no tool; dbt is expected to come with the shared core.
+- Whether the SQL of the shared core runs on BigQuery: it was checked on DuckDB and ClickHouse only.
 - How events get from Pub/Sub into BigQuery.
 - The region.
 
