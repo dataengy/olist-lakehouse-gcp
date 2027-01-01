@@ -2,8 +2,9 @@
 
 # Runbook: deploying gcp
 
-*Not verified: nothing is deployable yet.* This page fixes the shape of the procedure and what
-must be known before the first deployment. A command appears here only after it was run.
+*Not verified: nothing was ever deployed.* This page fixes the shape of the procedure and what
+must be known before the first deployment. A command appears here only after it was run; the commands
+that exist but were never run on GCP are in the [README](../../README.md#quick-start).
 Target picture: [architecture](../architecture.md). Requirements: [spec 001](../../specs/001-gcp-deployment/spec.md).
 
 ## Before the first deployment
