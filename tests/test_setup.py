@@ -7,7 +7,9 @@ import json
 import os
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
+from olist_gcp import load
 from olist_gcp.load import RAW_TYPES, TABLES, table_schema
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +24,37 @@ def test_raw_schema_follows_the_contract():
     assert (items["order_item_id"], items["price"]) == ("INT64", "NUMERIC")
     geolocation = {f.name: f.field_type for f in table_schema(tables["geolocation"], RAW_TYPES)}
     assert geolocation["geolocation_lat"] == "FLOAT64"
+
+
+def test_load_raw_replaces_every_table_of_the_contract(monkeypatch):
+    jobs = {}
+
+    class FakeClient:
+        def __init__(self, project, location):
+            self.project, self.location = project, location
+
+        def create_dataset(self, dataset, exists_ok):
+            self.dataset = (dataset, exists_ok)
+
+        def load_table_from_file(self, f, destination, job_config):
+            assert (self.location, self.dataset) == ("EU", ("raw_ds", True))  # the dataset is there before the load
+            jobs[destination] = job_config
+            rows = len(f.readlines()) - 1
+            return SimpleNamespace(result=lambda: SimpleNamespace(output_rows=rows))
+
+    monkeypatch.setattr(load.bigquery, "Client", FakeClient)
+    monkeypatch.setenv("OLIST_DATA_DIR", str(ROOT / "core" / "tests" / "fixtures"))
+    monkeypatch.setenv("OLIST_RAW_SCHEMA", "raw_ds")
+    monkeypatch.setenv("BIGQUERY_PROJECT", "test-project")
+    monkeypatch.setenv("BIGQUERY_LOCATION", "EU")
+
+    rows = load.load_raw()
+
+    assert rows.keys() == {t.name for t in TABLES}
+    assert rows["orders"] == 3
+    assert {d: (c.schema, c.skip_leading_rows, c.write_disposition) for d, c in jobs.items()} == {
+        f"test-project.raw_ds.{t.name}": (table_schema(t, RAW_TYPES), 1, "WRITE_TRUNCATE") for t in TABLES
+    }
 
 
 def test_dbt_reads_raw_tables_where_the_loader_puts_them(tmp_path):
