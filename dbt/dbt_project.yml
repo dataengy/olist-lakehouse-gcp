@@ -1,0 +1,6 @@
+name: olist_gcp
+version: "0.1.0"
+config-version: 2
+profile: olist
+
+# Models come from the core package (packages.yml). BigQuery needs no per-model settings so far.
