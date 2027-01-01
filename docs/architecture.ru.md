@@ -74,6 +74,7 @@ C4Deployment
     Rel(top, ds, "Delivers events")
     Rel(dags, ch, "Loads marts")
     Rel(lk, ds, "Queries")
+    Rel(lk, ch, "Queries")
 ```
 
 ## Отличия от локального ядра

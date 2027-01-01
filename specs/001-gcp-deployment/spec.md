@@ -61,6 +61,7 @@ As the owner, I want one command that removes the deployment, and the cost drive
 - [NEEDS CLARIFICATION: Whether the SQL of the shared core runs on BigQuery: it was checked on DuckDB and ClickHouse only.]
 - [NEEDS CLARIFICATION: How events get from Pub/Sub into BigQuery.]
 - [NEEDS CLARIFICATION: The region.]
+- [NEEDS CLARIFICATION: Contracts of the served marts. FR-004 needs them; the core covers only the raw tables (parent question 17).]
 
 ## Done when
 
