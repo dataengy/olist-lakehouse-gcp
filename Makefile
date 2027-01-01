@@ -32,5 +32,5 @@ run: .env ## Загрузить CSV в BigQuery, собрать модели dbt
 deploy: .env ## Выложить DAG, проект и CSV в окружение Composer
 	@$(RUN) deploy
 
-teardown: .env ## Удалить оба датасета BigQuery
+teardown: .env ## Удалить оба датасета BigQuery и то, что deploy положил в Composer
 	@$(RUN) teardown

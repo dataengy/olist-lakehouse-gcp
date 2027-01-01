@@ -22,7 +22,7 @@ doctor:
     set -uo pipefail
     bad=0
     for c in bash git uv rsync; do command -v "$c" >/dev/null && echo "  [ok]   $c" || { echo "  [MISS] $c"; bad=1; }; done
-    gcloud --version >/dev/null 2>&1 && echo "  [ok]   gcloud" || { echo "  [MISS] gcloud не запускается — нужен для make deploy"; bad=1; }
+    gcloud --version >/dev/null 2>&1 && echo "  [ok]   gcloud" || { echo "  [MISS] gcloud не запускается — нужен для Composer (make deploy, make teardown)"; bad=1; }
     [ -f core/dbt/dbt_project.yml ] && echo "  [ok]   подмодуль core" || { echo "  [MISS] подмодуль core — make init"; bad=1; }
     for k in OLIST_DATA_DIR OLIST_RAW_SCHEMA BIGQUERY_PROJECT BIGQUERY_LOCATION BIGQUERY_DATASET; do
         [ -n "$(printenv "$k")" ] && echo "  [ok]   $k" || { echo "  [MISS] $k — заполните в .env (шаблон: .env.template)"; bad=1; }
@@ -69,9 +69,9 @@ run: (require "OLIST_DATA_DIR" "OLIST_RAW_SCHEMA" "BIGQUERY_PROJECT" "BIGQUERY_L
     uv run dbt build --project-dir dbt --profiles-dir dbt
     uv run python -m webbrowser "file://$PWD/scripts/run/index.html"
 
-# ponytail: deploy не запускался ни разу (нет доступа к GCP); первый запуск — на песочнице.
+# ponytail: deploy и teardown не запускались ни разу (нет доступа к GCP); первый запуск — на песочнице.
 
-# DAG, проект и CSV — в бакет окружения Composer; настройки — в его переменные окружения
+# DAG, проект и CSV — в бакет окружения Composer (папки olist-lakehouse-gcp в dags/ и data/); настройки — в его переменные окружения
 [confirm("Выложить проект и CSV в окружение Composer из .env и обновить его переменные (окружение перезапустится)? (y/N)")]
 deploy: (require "OLIST_DATA_DIR" "COMPOSER_ENV_NAME" "COMPOSER_ENV_LOCATION") dbt-prepare
     #!/usr/bin/env bash
@@ -84,12 +84,28 @@ deploy: (require "OLIST_DATA_DIR" "COMPOSER_ENV_NAME" "COMPOSER_ENV_LOCATION") d
     rsync -a --exclude __pycache__ core/olist_core core/contracts "$stage/olist-lakehouse-gcp/core/"
     env=(--project "$BIGQUERY_PROJECT" --location "$COMPOSER_ENV_LOCATION")
     gcloud composer environments storage dags import "${env[@]}" --environment "$COMPOSER_ENV_NAME" --source "$stage/olist-lakehouse-gcp"
-    gcloud composer environments storage data import "${env[@]}" --environment "$COMPOSER_ENV_NAME" --source "$OLIST_DATA_DIR"
+    gcloud composer environments storage data import "${env[@]}" --environment "$COMPOSER_ENV_NAME" --source "$OLIST_DATA_DIR" --destination olist-lakehouse-gcp
     data_mount="$(uv run python -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["composer"]["data_mount"])' config/config.yaml)"
     gcloud composer environments update "$COMPOSER_ENV_NAME" "${env[@]}" \
-        --update-env-variables "OLIST_DATA_DIR=$data_mount/$(basename "$OLIST_DATA_DIR"),OLIST_RAW_SCHEMA=$OLIST_RAW_SCHEMA,BIGQUERY_PROJECT=$BIGQUERY_PROJECT,BIGQUERY_LOCATION=$BIGQUERY_LOCATION,BIGQUERY_DATASET=$BIGQUERY_DATASET"
+        --update-env-variables "OLIST_DATA_DIR=$data_mount/olist-lakehouse-gcp/$(basename "$OLIST_DATA_DIR"),OLIST_RAW_SCHEMA=$OLIST_RAW_SCHEMA,BIGQUERY_PROJECT=$BIGQUERY_PROJECT,BIGQUERY_LOCATION=$BIGQUERY_LOCATION,BIGQUERY_DATASET=$BIGQUERY_DATASET"
 
-# Удалить датасеты сырых таблиц и моделей со всем содержимым
-[confirm("Удалить датасеты OLIST_RAW_SCHEMA и BIGQUERY_DATASET в проекте из .env со всеми таблицами? (y/N)")]
+# Удалить датасеты со всем содержимым; если задан COMPOSER_ENV_NAME — и то, что в это окружение положил deploy
+[confirm("Удалить датасеты OLIST_RAW_SCHEMA и BIGQUERY_DATASET в проекте из .env со всеми таблицами, а если задан COMPOSER_ENV_NAME — и папки olist-lakehouse-gcp в dags/ и data/ этого окружения и переменные, заданные deploy (окружение перезапустится)? (y/N)")]
 teardown: (require "OLIST_RAW_SCHEMA" "BIGQUERY_PROJECT" "BIGQUERY_LOCATION" "BIGQUERY_DATASET")
-    uv run python -c 'import os; from google.cloud import bigquery; c = bigquery.Client(project=os.environ["BIGQUERY_PROJECT"], location=os.environ["BIGQUERY_LOCATION"]); [c.delete_dataset(os.environ[k], delete_contents=True, not_found_ok=True) for k in ("OLIST_RAW_SCHEMA", "BIGQUERY_DATASET")]'
+    #!/usr/bin/env bash
+    set -uo pipefail
+    [ -z "$COMPOSER_ENV_NAME" ] || just require COMPOSER_ENV_LOCATION || exit 1
+    bad=0
+    # Сначала DAG: его запуск создал бы датасеты заново. Ошибка шага не отменяет остальные.
+    if [ -n "$COMPOSER_ENV_NAME" ]; then
+        env=(--quiet --project "$BIGQUERY_PROJECT" --location "$COMPOSER_ENV_LOCATION")
+        gcloud composer environments storage dags delete olist-lakehouse-gcp "${env[@]}" --environment "$COMPOSER_ENV_NAME" || bad=1
+        gcloud composer environments storage data delete olist-lakehouse-gcp "${env[@]}" --environment "$COMPOSER_ENV_NAME" || bad=1
+        gcloud composer environments update "$COMPOSER_ENV_NAME" "${env[@]}" \
+            --remove-env-variables "OLIST_DATA_DIR,OLIST_RAW_SCHEMA,BIGQUERY_PROJECT,BIGQUERY_LOCATION,BIGQUERY_DATASET" || bad=1
+    else
+        echo "COMPOSER_ENV_NAME пуст — в Composer ничего не удаляется."
+    fi
+    uv run python -c 'import os; from google.cloud import bigquery; c = bigquery.Client(project=os.environ["BIGQUERY_PROJECT"], location=os.environ["BIGQUERY_LOCATION"]); [c.delete_dataset(os.environ[k], delete_contents=True, not_found_ok=True) for k in ("OLIST_RAW_SCHEMA", "BIGQUERY_DATASET")]' || bad=1
+    [ "$bad" = 0 ] || echo "Удалено не всё — см. ошибки выше." >&2
+    exit $bad

@@ -22,7 +22,7 @@
   <ol>
     <li><code>make run</code> загрузил сырые таблицы в датасет <code>${OLIST_RAW_SCHEMA}</code> и собрал модели dbt из ядра в датасете <code>${BIGQUERY_DATASET}</code>.</li>
     <li>В BigQuery: <code>select order_status, count(*) from ${BIGQUERY_DATASET}.fct_orders group by order_status</code>.</li>
-    <li>Удалить оба датасета: <code>make teardown</code>. Окружение Composer этот репозиторий не создаёт и не удаляет.</li>
+    <li>Удалить оба датасета и то, что <code>make deploy</code> положил в Composer: <code>make teardown</code>. Само окружение Composer этот репозиторий не создаёт и не удаляет.</li>
   </ol>
 </body>
 </html>

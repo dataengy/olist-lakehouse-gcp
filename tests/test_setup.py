@@ -1,10 +1,12 @@
-"""The BigQuery side of the adaptation: raw schema from the contract, and the dbt project wired to the core package.
+"""The BigQuery side of the adaptation: raw tables from the contract, the dbt project wired to the core package,
+and a teardown that matches the deploy.
 
 Offline: nothing here talks to GCP. The dbt check parses the project with made-up settings.
 """
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -77,3 +79,13 @@ def test_dbt_reads_raw_tables_where_the_loader_puts_them(tmp_path):
     model = manifest["nodes"]["model.olist_core.fct_orders"]
     assert (model["database"], model["schema"]) == ("test-project", "models_ds")
     assert {t.name for t in TABLES} == {s["name"] for s in manifest["sources"].values()}
+
+
+def test_teardown_removes_what_deploy_puts_into_composer():
+    justfile = (ROOT / "Justfile").read_text(encoding="utf-8")
+    deploy, teardown = justfile.split("\ndeploy:")[1].split("\nteardown:")
+    folder = re.search(r'dags import .* --source "\$stage/([^"]+)"', deploy)[1]
+    assert re.search(r"data import .* --destination (\S+)", deploy)[1] == folder
+    assert re.findall(r"storage (dags|data) delete (\S+)", teardown) == [("dags", folder), ("data", folder)]
+    variables = re.findall(r"(\w+)=", re.search(r'--update-env-variables "(.+)"', deploy)[1])
+    assert re.search(r'--remove-env-variables "(.+)"', teardown)[1].split(",") == variables
