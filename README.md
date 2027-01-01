@@ -14,7 +14,7 @@ is not on `main` and was never run on GCP. Everything marked *planned* describes
 
 ## Stack
 
-From the first paragraph above; "open" where it is silent and a specification has to decide.
+From the first paragraph above; the transformation follows from ADR-0009 in the parent.
 
 | Capability | Technology |
 |---|---|

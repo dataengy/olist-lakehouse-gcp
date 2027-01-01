@@ -61,6 +61,7 @@ README этого репозитория обещает: «Самостояте�
 - [NEEDS CLARIFICATION: Работает ли SQL общего ядра на BigQuery: он проверен только на DuckDB и ClickHouse.]
 - [NEEDS CLARIFICATION: Как события попадают из Pub/Sub в BigQuery.]
 - [NEEDS CLARIFICATION: Регион.]
+- [NEEDS CLARIFICATION: Контракты отдаваемых витрин. Они нужны для FR-004; ядро описывает только сырые таблицы (вопрос 17 родителя).]
 
 ## Done when
 
